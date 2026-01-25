@@ -10,8 +10,16 @@
   <div class="container">
     <button id="theme-toggle" class="theme-toggle-btn">🌙</button>
     <h1>로또 번호 생성기</h1>
+    <div class="input-group">
+      <label for="name-input">이름:</label>
+      <input type="text" id="name-input" placeholder="이름을 입력하세요">
+    </div>
     <div id="numbers" class="numbers"></div>
     <button id="generate" class="btn">새 번호 생성</button>
+    <div id="history-container" class="history-container">
+      <h2>번호 기록</h2>
+      <ul id="history-list"></ul>
+    </div>
   </div>
   <script defer type="text/javascript" src="/main.js"></script>
 </body>

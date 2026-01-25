@@ -2,11 +2,14 @@
     --bg-color: #f0f2f5;
     --container-bg-color: white;
     --text-color: #333;
+    --input-bg-color: #fff;
+    --input-border-color: #ccc;
     --btn-bg-color: #008CBA;
     --btn-text-color: white;
     --number-bg-color: #4CAF50;
     --number-text-color: white;
     --shadow-color: rgba(0, 0, 0, 0.1);
+    --history-bg-color: #f9f9f9;
 }
 
 body {
@@ -16,7 +19,8 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
-    height: 100vh;
+    min-height: 100vh;
+    padding: 20px 0;
     margin: 0;
     transition: background-color 0.3s, color 0.3s;
 }
@@ -25,9 +29,12 @@ body.dark-mode {
     --bg-color: #1a1a1a;
     --container-bg-color: #2c2c2c;
     --text-color: #f0f2f5;
+    --input-bg-color: #333;
+    --input-border-color: #555;
     --btn-bg-color: #00aaff;
     --number-bg-color: #5cb85c;
-    --shadow-color: rgba(255, 255, 255, 0.1);
+    --shadow-color: rgba(0, 0, 0, 0.3);
+    --history-bg-color: #333;
 }
 
 .container {
@@ -38,11 +45,34 @@ body.dark-mode {
     border-radius: 15px;
     box-shadow: 0 10px 20px var(--shadow-color);
     transition: background-color 0.3s;
+    width: 90%;
+    max-width: 500px;
 }
 
 h1 {
     color: var(--text-color);
-    margin-bottom: 30px;
+    margin-bottom: 20px;
+}
+
+.input-group {
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.input-group label {
+    margin-right: 10px;
+    font-size: 16px;
+}
+
+#name-input {
+    padding: 8px;
+    border-radius: 5px;
+    border: 1px solid var(--input-border-color);
+    background-color: var(--input-bg-color);
+    color: var(--text-color);
+    font-size: 16px;
 }
 
 .numbers {
@@ -56,11 +86,11 @@ h1 {
     display: flex;
     justify-content: center;
     align-items: center;
-    width: 50px;
-    height: 50px;
+    width: 45px;
+    height: 45px;
     background-color: var(--number-bg-color);
     color: var(--number-text-color);
-    font-size: 24px;
+    font-size: 22px;
     font-weight: bold;
     border-radius: 50%;
     margin: 5px;
@@ -78,6 +108,7 @@ h1 {
     cursor: pointer;
     transition: background-color 0.3s, transform 0.2s;
     box-shadow: 0 4px 8px var(--shadow-color);
+    margin-bottom: 30px;
 }
 
 .btn:hover {
@@ -97,4 +128,33 @@ h1 {
     font-size: 24px;
     cursor: pointer;
     color: var(--text-color);
+}
+
+.history-container {
+    text-align: left;
+    margin-top: 20px;
+}
+
+.history-container h2 {
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+#history-list {
+    list-style: none;
+    padding: 0;
+    max-height: 200px;
+    overflow-y: auto;
+    background-color: var(--history-bg-color);
+    border-radius: 5px;
+    padding: 10px;
+}
+
+#history-list li {
+    padding: 8px;
+    border-bottom: 1px solid var(--input-border-color);
+}
+
+#history-list li:last-child {
+    border-bottom: none;
 }
