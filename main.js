@@ -1,111 +1,213 @@
-const cityInput = document.getElementById('city-input');
-const searchBtn = document.getElementById('search-btn');
-const weatherResult = document.getElementById('weather-result');
-const themeToggleBtn = document.getElementById('theme-toggle');
+const canvas = document.getElementById('game-canvas');
+const ctx = canvas.getContext('2d');
 
-searchBtn.addEventListener('click', () => {
-    const cityName = cityInput.value.trim();
-    if (cityName) {
-        searchWeather(cityName);
-    } else {
-        alert('도시 이름을 입력해주세요.');
+// Game constants
+canvas.width = 800;
+canvas.height = 500;
+const GRAVITY = 0.5;
+const GROUND_HEIGHT = canvas.height * 0.3;
+
+// Game state
+let isGameOver = false;
+let isGameWon = false;
+
+// Player
+const player = {
+    x: 100,
+    y: canvas.height - GROUND_HEIGHT - 50,
+    width: 40,
+    height: 50,
+    color: 'blue',
+    speed: 5,
+    dx: 0,
+    dy: 0,
+    isJumping: false,
+    isAttacking: false,
+    attackBox: { width: 50, height: 10 }
+};
+
+// Monster
+let monsters = [
+    {
+        x: 500,
+        y: canvas.height - GROUND_HEIGHT - 40,
+        width: 40,
+        height: 40,
+        color: 'red',
+        speed: 1,
+        dx: -1,
+        isAlive: true
+    }
+];
+
+// Princess
+const princess = {
+    x: canvas.width - 100,
+    y: canvas.height - GROUND_HEIGHT - 45,
+    width: 30,
+    height: 45,
+    color: 'pink'
+};
+
+// Input Handling
+const keys = {
+    right: { pressed: false },
+    left: { pressed: false }
+};
+
+window.addEventListener('keydown', (e) => {
+    switch (e.code) {
+        case 'ArrowRight': keys.right.pressed = true; break;
+        case 'ArrowLeft': keys.left.pressed = true; break;
+        case 'Space': if (!player.isJumping) { player.isJumping = true; player.dy = -12; } break;
+        case 'KeyX': if (!player.isAttacking) { player.isAttacking = true; setTimeout(() => { player.isAttacking = false; }, 300); } break;
     }
 });
 
-cityInput.addEventListener('keypress', (event) => {
-    if (event.key === 'Enter') {
-        searchBtn.click();
+window.addEventListener('keyup', (e) => {
+    switch (e.code) {
+        case 'ArrowRight': keys.right.pressed = false; break;
+        case 'ArrowLeft': keys.left.pressed = false; break;
     }
 });
 
-async function searchWeather(cityName) {
-    weatherResult.innerHTML = '<p>날씨 정보를 불러오는 중...</p>';
 
-    try {
-        // 1. Get coordinates for the city
-        const geoResponse = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityName)}&count=1&language=ko&format=json`);
-        const geoData = await geoResponse.json();
+// --- Game Logic ---
 
-        if (!geoData.results || geoData.results.length === 0) {
-            throw new Error('도시를 찾을 수 없습니다.');
+function drawPlayer() {
+    ctx.fillStyle = player.color;
+    ctx.fillRect(player.x, player.y, player.width, player.height);
+
+    // Draw attack
+    if (player.isAttacking) {
+        ctx.fillStyle = 'yellow';
+        const attackX = player.dx >= 0 ? player.x + player.width : player.x - player.attackBox.width;
+        ctx.fillRect(attackX, player.y + 15, player.attackBox.width, player.attackBox.height);
+    }
+}
+
+function drawMonsters() {
+    monsters.forEach(monster => {
+        if (monster.isAlive) {
+            ctx.fillStyle = monster.color;
+            ctx.fillRect(monster.x, monster.y, monster.width, monster.height);
         }
+    });
+}
 
-        const { latitude, longitude, name } = geoData.results[0];
+function drawPrincess() {
+    ctx.fillStyle = princess.color;
+    ctx.fillRect(princess.x, princess.y, princess.width, princess.height);
+}
 
-        // 2. Get weather for the coordinates
-        const weatherResponse = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true`);
-        const weatherData = await weatherResponse.json();
+function drawNamsanTower() {
+    ctx.fillStyle = '#666';
+    // Base
+    ctx.fillRect(canvas.width / 2 - 15, canvas.height - GROUND_HEIGHT - 50, 30, 50);
+    // Spire
+    ctx.beginPath();
+    ctx.moveTo(canvas.width / 2, canvas.height - GROUND_HEIGHT - 150);
+    ctx.lineTo(canvas.width / 2 - 10, canvas.height - GROUND_HEIGHT - 50);
+    ctx.lineTo(canvas.width / 2 + 10, canvas.height - GROUND_HEIGHT - 50);
+    ctx.closePath();
+    ctx.fill();
+}
 
-        displayWeather(name, weatherData);
+function updatePlayer() {
+    // Movement
+    player.dx = 0;
+    if (keys.right.pressed && player.x < canvas.width - player.width) {
+        player.dx = player.speed;
+    }
+    if (keys.left.pressed && player.x > 0) {
+        player.dx = -player.speed;
+    }
+    player.x += player.dx;
 
-    } catch (error) {
-        weatherResult.innerHTML = `<p style="color: red;">오류: ${error.message}</p>`;
-        console.error(error);
+    // Jumping & Gravity
+    player.y += player.dy;
+    const groundLevel = canvas.height - GROUND_HEIGHT - player.height;
+    if (player.y < groundLevel) {
+        player.dy += GRAVITY;
+    } else {
+        player.dy = 0;
+        player.isJumping = false;
+        player.y = groundLevel;
     }
 }
 
-function displayWeather(cityName, weatherData) {
-    const { temperature, weathercode } = weatherData.current_weather;
-    const { icon, description } = getWeatherInfo(weathercode);
-
-    weatherResult.innerHTML = `
-        <h2>${cityName}</h2>
-        <div class="weather-icon">${icon}</div>
-        <div class="temperature">${temperature}°C</div>
-        <div class="weather-desc">${description}</div>
-    `;
+function updateMonsters() {
+    monsters.forEach(monster => {
+        if (!monster.isAlive) return;
+        monster.x += monster.dx * monster.speed;
+        // Simple patrol AI
+        if (monster.x < 400 || monster.x > 600) {
+            monster.dx *= -1;
+        }
+    });
 }
 
-function getWeatherInfo(weathercode) {
-    // WMO Weather interpretation codes
-    const codes = {
-        0: { description: '맑음', icon: '☀️' },
-        1: { description: '대체로 맑음', icon: '🌤️' },
-        2: { description: '부분적으로 흐림', icon: '🌥️' },
-        3: { description: '흐림', icon: '☁️' },
-        45: { description: '안개', icon: '🌫️' },
-        48: { description: '성에', icon: '🌫️' },
-        51: { description: '이슬비 (약함)', icon: '🌦️' },
-        53: { description: '이슬비 (보통)', icon: '🌦️' },
-        55: { description: '이슬비 (강함)', icon: '🌦️' },
-        56: { description: '얼어붙는 이슬비 (약함)', icon: '🥶' },
-        57: { description: '얼어붙는 이슬비 (강함)', icon: '🥶' },
-        61: { description: '비 (약함)', icon: '🌧️' },
-        63: { description: '비 (보통)', icon: '🌧️' },
-        65: { description: '비 (강함)', icon: '🌧️' },
-        66: { description: '얼어붙는 비 (약함)', icon: '🥶' },
-        67: { description: '얼어붙는 비 (강함)', icon: '🥶' },
-        71: { description: '눈 (약함)', icon: '🌨️' },
-        77: { description: '눈 (보통)', icon: '🌨️' },
-        80: { description: '소나기 (약함)', icon: '🌦️' },
-        81: { description: '소나기 (보통)', icon: '🌦️' },
-        82: { description: '소나기 (강함)', icon: '🌦️' },
-        85: { description: '눈 소나기 (약함)', icon: '🌨️' },
-        86: { description: '눈 소나기 (강함)', icon: '🌨️' },
-        95: { description: '뇌우', icon: ' thunderstorms' },
-        96: { description: '뇌우와 우박 (약함)', icon: '⛈️' },
-        99: { description: '뇌우와 우박 (강함)', icon: '⛈️' }
-    };
-    return codes[weathercode] || { description: '알 수 없음', icon: '🤷' };
-}
+function checkCollisions() {
+    // Player attack vs Monster
+    if (player.isAttacking) {
+        monsters.forEach(monster => {
+            if (!monster.isAlive) return;
 
+            const attackX = player.dx >= 0 ? player.x + player.width : player.x - player.attackBox.width;
+            const attackY = player.y + 15;
 
-themeToggleBtn.addEventListener('click', () => {
-    document.body.classList.toggle('dark-mode');
-    const isDarkMode = document.body.classList.contains('dark-mode');
-    themeToggleBtn.textContent = isDarkMode ? '☀️' : '🌙';
-    localStorage.setItem('weather_theme', isDarkMode ? 'dark' : 'light');
-});
-
-// Initial Setup
-function init() {
-    const savedTheme = localStorage.getItem('weather_theme');
-    if (savedTheme === 'dark') {
-        document.body.classList.add('dark-mode');
-        themeToggleBtn.textContent = '☀️';
+            if (attackX < monster.x + monster.width &&
+                attackX + player.attackBox.width > monster.x &&
+                attackY < monster.y + monster.height &&
+                attackY + player.attackBox.height > monster.y) {
+                monster.isAlive = false;
+            }
+        });
     }
-    // Load default weather for a city, e.g., Seoul
-    searchWeather('Seoul');
+
+    // Player vs Princess (Win condition)
+    if (player.x < princess.x + princess.width &&
+        player.x + player.width > princess.x &&
+        player.y < princess.y + princess.height &&
+        player.y + player.height > princess.y) {
+        isGameWon = true;
+    }
 }
 
-init();
+function showMessage(text) {
+    ctx.fillStyle = 'white';
+    ctx.font = '50px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+}
+
+// --- Main Game Loop ---
+function gameLoop() {
+    if (isGameWon) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawNamsanTower();
+        drawPlayer();
+        drawPrincess();
+        showMessage('공주를 구했다!');
+        return;
+    }
+
+    // 1. Update state
+    updatePlayer();
+    updateMonsters();
+    checkCollisions();
+
+    // 2. Clear canvas
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 3. Draw everything
+    drawNamsanTower();
+    drawPlayer();
+    drawMonsters();
+    drawPrincess();
+
+    // 4. Request next frame
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
