@@ -5,19 +5,44 @@ const ctx = canvas.getContext('2d');
 canvas.width = 800;
 canvas.height = 500;
 const GRAVITY = 0.5;
-const GROUND_HEIGHT = canvas.height * 0.3;
+const GROUND_HEIGHT = canvas.height * 0.15; // Adjusted ground height for images
 
 // Game state
 let isGameOver = false;
 let isGameWon = false;
 
+// Image URLs
+const IMAGE_URLS = {
+    player: 'https://image.zdnet.co.kr/2025/04/02/83a8226fa3bf356e6b01d8212864c6f7.jpg',
+    princess: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Donald_Trump_official_portrait_%28cropped_2%29.jpg/960px-Donald_Trump_official_portrait_%28cropped_2%29.jpg',
+    monster: 'https://pds.joongang.co.kr/news/component/htmlphoto_mmdata/202201/31/4ece236e-1fee-4084-b7fc-40337ab4d318.jpg'
+};
+
+const images = {};
+let imagesLoaded = 0;
+const totalImages = Object.keys(IMAGE_URLS).length;
+
+function loadImage(name, url) {
+    images[name] = new Image();
+    images[name].src = url;
+    images[name].onload = () => {
+        imagesLoaded++;
+        if (imagesLoaded === totalImages) {
+            gameLoop(); // Start game after all images are loaded
+        }
+    };
+    images[name].onerror = () => {
+        console.error(`Failed to load image: ${url}`);
+        // Potentially handle error or use a fallback
+    };
+}
+
 // Player
 const player = {
     x: 100,
-    y: canvas.height - GROUND_HEIGHT - 50,
-    width: 40,
-    height: 50,
-    color: 'blue',
+    y: canvas.height - GROUND_HEIGHT - 60, // Adjusted for player image height
+    width: 60, // Adjusted for player image
+    height: 60, // Adjusted for player image
     speed: 5,
     dx: 0,
     dy: 0,
@@ -30,10 +55,9 @@ const player = {
 let monsters = [
     {
         x: 500,
-        y: canvas.height - GROUND_HEIGHT - 40,
-        width: 40,
-        height: 40,
-        color: 'red',
+        y: canvas.height - GROUND_HEIGHT - 50, // Adjusted for monster image height
+        width: 50, // Adjusted for monster image
+        height: 50, // Adjusted for monster image
         speed: 1,
         dx: -1,
         isAlive: true
@@ -43,10 +67,9 @@ let monsters = [
 // Princess
 const princess = {
     x: canvas.width - 100,
-    y: canvas.height - GROUND_HEIGHT - 45,
-    width: 30,
-    height: 45,
-    color: 'pink'
+    y: canvas.height - GROUND_HEIGHT - 50, // Adjusted for princess image height
+    width: 50, // Adjusted for princess image
+    height: 50, // Adjusted for princess image
 };
 
 // Input Handling
@@ -75,42 +98,41 @@ window.addEventListener('keyup', (e) => {
 // --- Game Logic ---
 
 function drawPlayer() {
-    ctx.fillStyle = player.color;
-    ctx.fillRect(player.x, player.y, player.width, player.height);
+    if (images.player.complete) {
+        ctx.drawImage(images.player, player.x, player.y, player.width, player.height);
+    } else {
+        ctx.fillStyle = 'blue'; // Fallback
+        ctx.fillRect(player.x, player.y, player.width, player.height);
+    }
 
     // Draw attack
     if (player.isAttacking) {
         ctx.fillStyle = 'yellow';
         const attackX = player.dx >= 0 ? player.x + player.width : player.x - player.attackBox.width;
-        ctx.fillRect(attackX, player.y + 15, player.attackBox.width, player.attackBox.height);
+        ctx.fillRect(attackX, player.y + player.height / 2 - player.attackBox.height / 2, player.attackBox.width, player.attackBox.height);
     }
 }
 
 function drawMonsters() {
     monsters.forEach(monster => {
         if (monster.isAlive) {
-            ctx.fillStyle = monster.color;
-            ctx.fillRect(monster.x, monster.y, monster.width, monster.height);
+            if (images.monster.complete) {
+                ctx.drawImage(images.monster, monster.x, monster.y, monster.width, monster.height);
+            } else {
+                ctx.fillStyle = 'red'; // Fallback
+                ctx.fillRect(monster.x, monster.y, monster.width, monster.height);
+            }
         }
     });
 }
 
 function drawPrincess() {
-    ctx.fillStyle = princess.color;
-    ctx.fillRect(princess.x, princess.y, princess.width, princess.height);
-}
-
-function drawNamsanTower() {
-    ctx.fillStyle = '#666';
-    // Base
-    ctx.fillRect(canvas.width / 2 - 15, canvas.height - GROUND_HEIGHT - 50, 30, 50);
-    // Spire
-    ctx.beginPath();
-    ctx.moveTo(canvas.width / 2, canvas.height - GROUND_HEIGHT - 150);
-    ctx.lineTo(canvas.width / 2 - 10, canvas.height - GROUND_HEIGHT - 50);
-    ctx.lineTo(canvas.width / 2 + 10, canvas.height - GROUND_HEIGHT - 50);
-    ctx.closePath();
-    ctx.fill();
+    if (images.princess.complete) {
+        ctx.drawImage(images.princess, princess.x, princess.y, princess.width, princess.height);
+    } else {
+        ctx.fillStyle = 'pink'; // Fallback
+        ctx.fillRect(princess.x, princess.y, princess.width, princess.height);
+    }
 }
 
 function updatePlayer() {
@@ -140,7 +162,7 @@ function updateMonsters() {
     monsters.forEach(monster => {
         if (!monster.isAlive) return;
         monster.x += monster.dx * monster.speed;
-        // Simple patrol AI
+        // Simple patrol AI - adjust patrol range
         if (monster.x < 400 || monster.x > 600) {
             monster.dx *= -1;
         }
@@ -153,8 +175,10 @@ function checkCollisions() {
         monsters.forEach(monster => {
             if (!monster.isAlive) return;
 
+            // Attack box position relative to player facing direction
             const attackX = player.dx >= 0 ? player.x + player.width : player.x - player.attackBox.width;
-            const attackY = player.y + 15;
+            const attackY = player.y + player.height / 2 - player.attackBox.height / 2;
+
 
             if (attackX < monster.x + monster.width &&
                 attackX + player.attackBox.width > monster.x &&
@@ -185,7 +209,6 @@ function showMessage(text) {
 function gameLoop() {
     if (isGameWon) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        drawNamsanTower();
         drawPlayer();
         drawPrincess();
         showMessage('공주를 구했다!');
@@ -197,11 +220,10 @@ function gameLoop() {
     updateMonsters();
     checkCollisions();
 
-    // 2. Clear canvas
+    // 2. Clear canvas (background is handled by CSS now)
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     // 3. Draw everything
-    drawNamsanTower();
     drawPlayer();
     drawMonsters();
     drawPrincess();
@@ -210,4 +232,7 @@ function gameLoop() {
     requestAnimationFrame(gameLoop);
 }
 
-gameLoop();
+// Preload all images
+for (const name in IMAGE_URLS) {
+    loadImage(name, IMAGE_URLS[name]);
+}

@@ -8,6 +8,7 @@ body {
     align-items: center;
     height: 100vh;
     margin: 0;
+    overflow: hidden; /* Prevent scrollbars if canvas is larger than viewport */
 }
 
 h1 {
@@ -17,9 +18,12 @@ h1 {
 }
 
 #game-canvas {
-    background: linear-gradient(to bottom, #87CEEB 70%, #228B22 30%); /* Sky and Ground */
+    background-image: url('https://i.namu.wiki/i/U_vEy_Cg5IEpN2DTy-CSix3WGZF3buJDmcNXv3o45jk2XW_ReZ9De61LfmmOrJ6zrwEZJK_9CLf648ZfSeU7O3vAZWleo4OFyNU65DMijbWKGqQ3-Cw9C7YxsEWrn68HOXUZnBVvw3Bksb_DFNJqNA.webp');
+    background-size: cover; /* Cover the entire canvas area */
+    background-position: center bottom; /* Adjust as needed */
     border: 2px solid #fff;
     border-radius: 10px;
+    display: block; /* Remove extra space below canvas */
 }
 
 .controls-info {
