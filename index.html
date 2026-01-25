@@ -3,22 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>로또 번호 생성기</title>
+  <title>날씨 검색</title>
   <link href='/style.css' rel='stylesheet'>
 </head>
 <body>
   <div class="container">
     <button id="theme-toggle" class="theme-toggle-btn">🌙</button>
-    <h1>로또 번호 생성기</h1>
-    <div class="input-group">
-      <label for="name-input">이름:</label>
-      <input type="text" id="name-input" placeholder="이름을 입력하세요">
+    <h1>날씨 검색</h1>
+    <div class="search-box">
+      <input type="text" id="city-input" placeholder="도시 이름을 입력하세요 (예: Seoul)">
+      <button id="search-btn">검색</button>
     </div>
-    <div id="numbers" class="numbers"></div>
-    <button id="generate" class="btn">새 번호 생성</button>
-    <div id="history-container" class="history-container">
-      <h2>번호 기록</h2>
-      <ul id="history-list"></ul>
+    <div id="weather-result" class="weather-result">
+      <!-- 날씨 정보가 여기에 표시됩니다 -->
     </div>
   </div>
   <script defer type="text/javascript" src="/main.js"></script>
